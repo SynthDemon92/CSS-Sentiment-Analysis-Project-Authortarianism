@@ -1,0 +1,256 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+\usetheme[progressbar=frametitle,numbering=fraction]{metropolis}
+\usepackage{booktabs,graphicx,amsmath,tikz}
+\graphicspath{{../../presentation/figures/}{figures/}}
+\definecolor{deepnavy}{HTML}{18324B}
+\definecolor{terracotta}{HTML}{C15B4A}
+\definecolor{sage}{HTML}{6F8F78}
+\definecolor{sand}{HTML}{E9E2D0}
+\setbeamercolor{normal text}{fg=deepnavy,bg=white}
+\setbeamercolor{frametitle}{fg=deepnavy}
+\setbeamercolor{progress bar}{fg=terracotta,bg=sand}
+\setbeamercolor{alerted text}{fg=terracotta}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=1.0cm,text margin right=1.0cm}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamertemplate{frametitle}{\vspace{.12cm}\hspace{1cm}\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\par\vspace{.18cm}}
+\title{Can political speech reveal authoritarian discourse?}
+\subtitle{A reproduction of Mochtak (2025)}
+\author{Computational Social Science final project}
+\date{December 2026}
+\begin{document}
+\maketitle
+\begin{frame}{The paper's measurement problem}
+\begin{block}{The measurement gap}
+Country-level democracy scores are useful, but too coarse to show how political language changes across speeches and leaders.
+\end{block}
+\vspace{.5em}
+\begin{alertblock}{Research question}
+Can a language model learn a democracy-associated signal from political speech and recover it in new corpora?
+\end{alertblock}
+\vfill
+\small The paper treats language as an observable trace of a latent political concept.
+\end{frame}
+\begin{frame}{How political science measured the concept before}
+\small
+\begin{tabular}{p{.25\textwidth}p{.32\textwidth}p{.30\textwidth}}
+\toprule
+Approach & What it measures & Main limitation for this question \\
+\midrule
+Regime indices & Country institutions, elections, rights, and contestation & Country-year level; weak on speech-to-speech variation \\
+Expert surveys & Expert judgments about leaders or regimes & Expensive, relatively static, and difficult to scale \\
+Archival or leader coding & Specific actions, episodes, or traits & Requires intensive human coding \\
+Psychology scales & Individual authoritarian attitudes or personality & Measures people, not political discourse itself \\
+\bottomrule
+\end{tabular}
+\vspace{.7em}
+\begin{alertblock}{The gap}
+Existing measures tell us what a regime or person is like. They are less suited to tracking how authoritarian-associated language changes across speeches.
+\end{alertblock}
+\end{frame}
+\begin{frame}{Why add a language-based measure?}
+\begin{columns}[T]
+\column{.48\textwidth}
+\begin{block}{V-Dem and related indices}
+\begin{itemize}
+  \item Aggregate many indicators into a country-year score from 0 to 1.
+  \item Useful for comparison across countries and years.
+  \item Human-coded and theoretically grounded.
+\end{itemize}
+\end{block}
+\column{.48\textwidth}
+\begin{block}{Mochtak's proposal}
+\begin{itemize}
+  \item Use the index as a weak reference signal.
+  \item Learn language patterns associated with that signal.
+  \item Produce scores at speech and leader levels.
+\end{itemize}
+\end{block}
+\end{columns}
+\vspace{.7em}
+\begin{alertblock}{Interpretation}
+The contribution extends V-Dem with finer-grained language estimates.
+\end{alertblock}
+\end{frame}
+\begin{frame}{What V-Dem's EDI measures}
+\begin{block}{Electoral Democracy Index}
+V-Dem's EDI, also called the Polyarchy Index, is a country-year score from 0 to 1. It captures whether citizens can influence rulers through meaningful elections and political participation.
+\end{block}
+\vspace{.4em}
+\small It combines five components:
+\begin{columns}[T]
+\column{.48\textwidth}\begin{itemize}\item freedom of association\item clean elections\item freedom of expression and alternative information\end{itemize}
+\column{.48\textwidth}\begin{itemize}\item elected officials\item suffrage\end{itemize}
+\end{columns}
+\vspace{.3em}
+\small V-Dem combines an additive component and a multiplicative component. The multiplicative part penalizes a weak link, while the additive part allows partial compensation.
+\end{frame}
+\begin{frame}{Three datasets, three jobs}
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[draw=deepnavy,fill=deepnavy,text=white,rounded corners,minimum width=3.3cm,minimum height=1.3cm,align=center] (u) at (0,0) {UN General Debate\\\small training corpus};
+\node[draw=terracotta,fill=terracotta!12,rounded corners,minimum width=3.3cm,minimum height=1.3cm,align=center] (m) at (5,1.5) {Maerz--Schneider\\\small hand-coded test};
+\node[draw=sage,fill=sage!14,rounded corners,minimum width=3.3cm,minimum height=1.3cm,align=center] (i) at (5,-1.5) {Internet Archive\\\small generalization test};
+\node[draw=sand!80!black,fill=sand,rounded corners,minimum width=3.3cm,minimum height=1.3cm,align=center] (v) at (10,0) {V-Dem\\\small country-year reference};
+\draw[->,very thick,deepnavy] (u)--(v);
+\draw[->,very thick,terracotta] (u)--(m);
+\draw[->,very thick,sage] (u)--(i);
+\draw[->,very thick,deepnavy] (m)--(v); \draw[->,very thick,deepnavy] (i)--(v);
+\end{tikzpicture}
+\vspace{.6em}
+\small UNGD trains the model. M\&S and IA test it. V-Dem supplies the reference scale.
+\end{frame}
+\begin{frame}{The model learns a language signal}
+\centering
+\begin{tikzpicture}[every node/.style={align=center}]
+\node[draw=deepnavy,fill=deepnavy,text=white,rounded corners,minimum width=2.15cm,minimum height=.8cm] (a) at (0,0) {Speech};
+\node[draw=deepnavy,fill=blue!5,rounded corners,minimum width=2.15cm,minimum height=.8cm] (b) at (2.8,0) {Sentence\\trigrams};
+\node[draw=sand!80!black,fill=sand,rounded corners,minimum width=2.15cm,minimum height=.8cm] (c) at (5.6,0) {V-Dem\\score};
+\node[draw=terracotta,fill=terracotta!12,rounded corners,minimum width=2.15cm,minimum height=.8cm] (d) at (8.4,0) {Fine-tuned\\model};
+\node[draw=sage,fill=sage!15,rounded corners,minimum width=2.15cm,minimum height=.8cm] (e) at (11.2,0) {Predicted\\score};
+\draw[->,very thick] (a)--(b); \draw[->,very thick] (b)--(c); \draw[->,very thick] (c)--(d); \draw[->,very thick] (d)--(e);
+\end{tikzpicture}
+\vspace{1.2em}
+\begin{columns}[T]
+\column{.48\textwidth}\begin{block}{Continuous output}A score from 0 to 1 for each trigram.\end{block}
+\column{.48\textwidth}\begin{block}{Binary evaluation}Score $\geq 0.5$: democratic-associated.\\Score $<0.5$: authoritarian-associated.\end{block}
+\end{columns}
+\end{frame}
+\begin{frame}{What the authors did to train the model}
+\centering
+\begin{tikzpicture}[every node/.style={align=center}, node distance=1.05cm]
+\node[draw=deepnavy,fill=deepnavy,text=white,rounded corners,minimum width=2.65cm,minimum height=.85cm] (a) at (0,1.45) {UN General Debate\\speeches};
+\node[draw=blue!60!black,fill=blue!7,rounded corners,minimum width=2.65cm,minimum height=.85cm] (b) at (3.65,1.45) {1,062,286\\sentence trigrams};
+\node[draw=sand!80!black,fill=sand,rounded corners,minimum width=2.65cm,minimum height=.85cm] (c) at (7.3,1.45) {Country-year\\V-Dem EDI};
+\draw[->,very thick] (a)--(b);\draw[->,very thick] (b)--(c);
+\node[draw=terracotta,fill=terracotta!12,rounded corners,minimum width=2.65cm,minimum height=.85cm] (d) at (1.8,-.35) {Document-level\\train/test split};
+\node[draw=deepnavy,fill=deepnavy,text=white,rounded corners,minimum width=2.65cm,minimum height=.85cm] (e) at (5.45,-.35) {Fine-tune\\transformers};
+\draw[->,very thick] (c)--(e);\draw[->,very thick] (b)--(d);\draw[->,very thick] (d)--(e);
+\node[draw=sage,fill=sage!15,rounded corners,minimum width=2.65cm,minimum height=.85cm] (f) at (9.1,-.35) {Select and release\\\textit{authdetect}};
+\draw[->,very thick] (e)--(f);
+\end{tikzpicture}
+\vspace{.7em}
+\begin{columns}[T]
+\column{.47\textwidth}\begin{block}{Model comparison}\small BERT, RoBERTa, XLM-RoBERTa, and ELECTRA.\end{block}
+\column{.47\textwidth}\begin{block}{Training target}\small Every trigram inherits the speaker country's V-Dem score for that year.\end{block}
+\end{columns}
+\vfill
+\small Our reproduction starts with the released model and evaluates it on new speech corpora.
+\end{frame}
+\begin{frame}{How the authors evaluated the model}
+\centering
+\begin{tikzpicture}[every node/.style={align=center}]
+\node[draw=deepnavy,fill=deepnavy,text=white,rounded corners,minimum width=2.55cm,minimum height=.9cm] (a) at (0,0) {Apply model\\to new speech};
+\node[draw=terracotta,fill=terracotta!12,rounded corners,minimum width=2.55cm,minimum height=.9cm] (b) at (3.5,0) {Average\\within speech};
+\node[draw=sage,fill=sage!15,rounded corners,minimum width=2.55cm,minimum height=.9cm] (c) at (7,0) {Average\\within country-year};
+\node[draw=sand!80!black,fill=sand,rounded corners,minimum width=2.55cm,minimum height=.9cm] (d) at (10.5,0) {Compare\\with reference};
+\draw[->,very thick] (a)--(b);\draw[->,very thick] (b)--(c);\draw[->,very thick] (c)--(d);
+\end{tikzpicture}
+\vfill
+\begin{columns}[T]
+\column{.48\textwidth}\begin{block}{Binary test}M\&S hand-coded categories and V-Dem-derived IA categories.\end{block}
+\column{.48\textwidth}\begin{block}{Continuous test}Correlation between predicted and observed country-year EDI.\end{block}
+\end{columns}
+\end{frame}
+\begin{frame}{From trigrams to a country-year comparison}
+\centering
+\includegraphics[width=.92\textwidth]{figures/edi_validation.pdf}
+\vspace{.25em}
+\parbox{.9\textwidth}{\centering\small The model predicts local language scores; the paper evaluates whether their aggregates track the external country-year index.}
+\end{frame}
+\begin{frame}{What we reproduced}
+\begin{columns}[T]
+\column{.48\textwidth}\textbf{M\&S evaluation}\begin{itemize}\item 3,777 filtered speeches\item Hand-coded binary reference labels\item Classification metrics and leader errors\item Country-year EDI association\end{itemize}
+\column{.48\textwidth}\textbf{IA evaluation}\begin{itemize}\item 34,393 documents in released data\item V-Dem-derived reference categories\item Independent speech-source check\item Country-year EDI association\end{itemize}
+\end{columns}
+\vfill
+\begin{alertblock}{Our scope}\nWe used the author's released fine-tuned \textit{authdetect} model. We did not retrain the model or repeat model selection. We reproduced the external inference, aggregation, and evaluation stages.\end{alertblock}
+\end{frame}
+\begin{frame}{M\&S classification comparison}
+\centering\includegraphics[width=.78\textwidth]{figures/metrics_comparison.pdf}
+\vspace{.2em}\small Accuracy is approximately reproduced; the other summary metrics are lower than the paper's reported values.
+\end{frame}
+\begin{frame}{Where the classification errors fall}
+\centering\includegraphics[width=.73\textwidth]{figures/confusion_matrices.pdf}
+\vspace{.2em}\small Errors are expected: democratic leaders can use authoritarian-associated language, and authoritarian leaders can use democratic-associated language.
+\end{frame}
+\begin{frame}{Threshold sensitivity check}
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Corpus / threshold & Accuracy & Macro-F1 & Precision & Recall\\
+\midrule
+M\&S / 0.40 & .914 & .902 & .930 & .886\\
+M\&S / 0.50 & .926 & .921 & .917 & .926\\
+M\&S / 0.60 & .888 & .884 & .879 & .907\\
+\midrule
+IA / 0.40 & .854 & .754 & .871 & .715\\
+IA / 0.50 & .878 & .829 & .837 & .821\\
+IA / 0.60 & .838 & .804 & .785 & .852\\
+\bottomrule
+\end{tabular}
+\vspace{.6em}
+\begin{alertblock}{Sensitivity result}
+The 0.50 rule gives the best M\&S accuracy and macro-F1 and the best IA accuracy. The broad conclusion is stable, while the exact classification metrics depend on the threshold.
+\end{alertblock}
+\end{frame}
+\begin{frame}{Average scores across leaders and contexts}
+\centering
+\includegraphics[width=.78\textwidth]{figures/leader_scores.pdf}
+\vspace{.25em}
+\small These are averages of predicted speech scores. Iran uses the IA corpus; the other leaders use M\&S.
+\end{frame}
+\begin{frame}{An M\&S example: Vladimir Putin}
+\begin{columns}[T]
+\column{.25\textwidth}
+\centering
+\includegraphics[height=3.3cm]{figures/vladimir_putin.jpg}\\[.25em]
+\scriptsize Vladimir Putin, Russia\\Wikimedia Commons
+\column{.70\textwidth}
+\begin{block}{Three-sentence window}
+\small Indeed, it is a challenging, complicated and time-consuming task, but there is simply no alternative. Sadly, some of our counterparts are still dominated by their Cold War-era bloc mentality and the ambition to conquer new geopolitical areas. First, they continued their policy of expanding NATO.
+\end{block}
+\begin{columns}[T]
+\column{.48\textwidth}\textbf{Model score}\par\Large 0.450
+\column{.48\textwidth}\textbf{Binary label}\par Authoritarian-associated at the $<0.5$ rule
+\end{columns}
+\end{columns}
+\vfill
+\small The model scores discourse patterns in the text.
+\end{frame}
+\begin{frame}{Why are the results close but not identical?}
+\begin{columns}[T]
+\column{.36\textwidth}
+\begin{block}{M\&S EDI correlation}
+\centering\small Paper\\[-.1em]{\color{deepnavy}\Huge $\rho=0.971$}\\[.45em]
+Reproduction\\[-.1em]{\color{terracotta}\Huge $\rho=0.857$}
+\end{block}
+\vspace{.35em}
+\begin{alertblock}{What changed?}
+\centering\small Accuracy: .925 $\rightarrow$ .926\\Macro-F1: .941 $\rightarrow$ .921
+\end{alertblock}
+\column{.60\textwidth}
+\begin{block}{Observed pattern}
+\small M\&S accuracy is close to the paper. Macro-F1, precision, recall, confusion cells, and EDI correlation differ more. IA provides a useful check: .907 in the paper and .906 in our run.
+\end{block}
+\begin{block}{Best-supported explanations}
+\small
+\begin{enumerate}
+\item The stored predictions may reflect a model state or calibration step that the public release does not reproduce exactly.
+\item Small changes in tokenization, preprocessing, or software can accumulate after country-year averaging.
+\item The released evaluation files may represent a slightly different preprocessing or prediction version.
+\end{enumerate}
+\end{block}
+\end{columns}
+\vfill
+\centering\scriptsize We verified sample restrictions, country exclusions, missing-label handling, and document-first aggregation. The evidence points to an output or release mismatch, without identifying one definitive cause.
+\end{frame}
+\begin{frame}{What the results mean}
+\begin{itemize}\item The model produces a useful language-based proxy that tracks country-year democracy scores.\item V-Dem supplies the weak-supervision concept behind the proxy.\item The workflow and broad validation pattern are recoverable, while some numerical details differ.\item The threshold sensitivity check shows that the broad result persists across 0.40, 0.50, and 0.60, with metric trade-offs across thresholds.\end{itemize}
+\end{frame}
+\begin{frame}{Takeaway}
+\centering\parbox{.82\textwidth}{\centering\Large The paper transfers a country-year democracy concept into a finer-grained language measure.\\[1em]\normalsize Our reproduction supports the pipeline and broad association, while making the numerical discrepancies visible.}
+\vfill\Huge Questions
+\end{frame}
+\end{document}

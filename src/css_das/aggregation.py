@@ -5,14 +5,21 @@ import pandas as pd
 
 def aggregate_documents(predictions: pd.DataFrame) -> pd.DataFrame:
     """Calculate each document's proportion of authoritarian trigrams."""
+    metadata = {
+        column: (column, "first")
+        for column in ("country", "year", "speaker", "observed_class", "observed_edi")
+        if column in predictions.columns
+    }
+    aggregations = {
+        "predicted_edi": ("predicted_edi", "mean"),
+        "authoritarian_trigram_proportion": ("is_authoritarian", "mean"),
+        "trigram_count": ("predicted_edi", "size"),
+        **metadata,
+    }
     result = (
         predictions.assign(is_authoritarian=predictions["predicted_edi"] < 0.5)
         .groupby("document_id", as_index=False)
-        .agg(
-            predicted_edi=("predicted_edi", "mean"),
-            authoritarian_trigram_proportion=("is_authoritarian", "mean"),
-            trigram_count=("predicted_edi", "size"),
-        )
+        .agg(**aggregations)
     )
     result["predicted_class"] = (result["authoritarian_trigram_proportion"] >= 0.5).map(
         {True: "authoritarian", False: "democratic"}
@@ -26,7 +33,10 @@ def aggregate_country_year(predictions: pd.DataFrame, country_column: str = "cou
     missing = required - set(predictions.columns)
     if missing:
         raise KeyError(f"Missing country-year columns: {sorted(missing)}")
-    return predictions.groupby([country_column, year_column], as_index=False).agg(
-        predicted_edi=("predicted_edi", "mean"),
-        trigram_count=("predicted_edi", "size"),
-    )
+    aggregations = {
+        "predicted_edi": ("predicted_edi", "mean"),
+        "trigram_count": ("predicted_edi", "size"),
+    }
+    if "observed_edi" in predictions.columns:
+        aggregations["observed_edi"] = ("observed_edi", "mean")
+    return predictions.groupby([country_column, year_column], as_index=False).agg(**aggregations)

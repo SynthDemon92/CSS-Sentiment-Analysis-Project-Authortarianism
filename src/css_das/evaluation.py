@@ -9,8 +9,9 @@ from sklearn.metrics import accuracy_score, classification_report, confusion_mat
 
 def classification_metrics(frame: pd.DataFrame, observed_column: str, predicted_column: str) -> dict[str, object]:
     """Return confusion matrix and standard classification metrics."""
-    observed = frame[observed_column].astype(str)
-    predicted = frame[predicted_column].astype(str)
+    clean = frame[[observed_column, predicted_column]].dropna()
+    observed = clean[observed_column].astype(str)
+    predicted = clean[predicted_column].astype(str)
     labels = ["democratic", "authoritarian"]
     report = classification_report(observed, predicted, labels=labels, output_dict=True, zero_division=0)
     return {
@@ -39,6 +40,28 @@ def edi_metrics(frame: pd.DataFrame, observed_column: str, predicted_column: str
         "p_value": float(p_value),
         "standard_error": float(residuals.std(ddof=1)),
         "adjusted_r_squared": float(adjusted_r_squared),
+    }
+
+
+def leader_misclassification(frame: pd.DataFrame) -> dict[str, object]:
+    """Count M&S classification errors by political leader."""
+    required = {"speaker", "observed_class", "predicted_class"}
+    missing = required - set(frame.columns)
+    if missing:
+        raise KeyError(f"Missing leader-error columns: {sorted(missing)}")
+    errors = frame[frame["observed_class"] != frame["predicted_class"]].copy()
+    errors["error_type"] = errors.apply(
+        lambda row: f"{row['observed_class']}_context_classified_as_{row['predicted_class']}", axis=1
+    )
+    grouped = (
+        errors.groupby(["error_type", "speaker"], as_index=False)
+        .size()
+        .rename(columns={"size": "count"})
+        .sort_values(["error_type", "count", "speaker"], ascending=[True, False, True])
+    )
+    return {
+        "total_errors": len(errors),
+        "by_leader": grouped.to_dict(orient="records"),
     }
 
 

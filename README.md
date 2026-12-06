@@ -45,6 +45,32 @@ Open `notebooks/01_preprocessing_eda.ipynb` and select the `CSS-DAS (uv)` kernel
 
 The download script retrieves Zenodo record `16716456` into `data/raw/`. Inspect the archive and use the exact corpus filenames and columns in the commands below.
 
+## Reproduction runner
+
+The proposal datasets are released as RDS files inside `replication_data_code.zip`. The
+reproduction runner converts them to the project schema and, by default, performs only a
+small preparation smoke test:
+
+```bash
+uv run python scripts/run_reproduction.py \
+  --archive data/raw/replication_data_code.zip \
+  --output-dir results/reproduction \
+  --smoke-rows 20
+```
+
+Full model inference is deliberately opt-in because it processes millions of trigrams:
+
+```bash
+uv run python scripts/run_reproduction.py \
+  --archive data/raw/replication_data_code.zip \
+  --output-dir results/reproduction \
+  --run-inference \
+  --cpu
+```
+
+The full run writes classification and EDI metrics for both M&S (`ms`) and Internet Archive
+(`iac`). Do not launch the full command until runtime and hardware have been reviewed.
+
 ## Complete pipeline
 
 ```bash
