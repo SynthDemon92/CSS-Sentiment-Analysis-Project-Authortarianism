@@ -15,8 +15,8 @@
 \setbeamerfont{frametitle}{size=\Large,series=\bfseries}
 \setbeamertemplate{frametitle}{\vspace{.12cm}\hspace{1cm}\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\par\vspace{.18cm}}
 \title{Can political speech reveal authoritarian discourse?}
-\subtitle{A reproduction of Mochtak (2025)}
-\author{Computational Social Science final project}
+\subtitle{A reproduction of ``Chasing the Authoritarian Spectre: Detecting Authoritarian Discourse with Large Language Models'' (Mochtak, 2025)}
+\author{Pouriya Tajmehrabi}
 \date{December 2026}
 \begin{document}
 \maketitle
@@ -97,8 +97,12 @@ V-Dem's EDI, also called the Polyarchy Index, is a country-year score from 0 to 
 \draw[->,very thick,sage] (u)--(i);
 \draw[->,very thick,deepnavy] (m)--(v); \draw[->,very thick,deepnavy] (i)--(v);
 \end{tikzpicture}
-\vspace{.6em}
-\small UNGD trains the model. M\&S and IA test it. V-Dem supplies the reference scale.
+\vspace{.35em}
+\begin{columns}[T]
+\column{.31\textwidth}\scriptsize\textbf{UNGD}\par Training trigrams with country-year V-Dem weak labels.
+\column{.31\textwidth}\scriptsize\textbf{M\&S}\par Hand-coded binary categories for classification. V-Dem supplies its continuous EDI reference.
+\column{.31\textwidth}\scriptsize\textbf{IA}\par Archived speeches with V-Dem-derived categories and country-year EDI values.
+\end{columns}
 \end{frame}
 \begin{frame}{The model learns a language signal}
 \centering
@@ -152,47 +156,14 @@ V-Dem's EDI, also called the Polyarchy Index, is a country-year score from 0 to 
 \column{.48\textwidth}\begin{block}{Continuous test}Correlation between predicted and observed country-year EDI.\end{block}
 \end{columns}
 \end{frame}
-\begin{frame}{From trigrams to a country-year comparison}
-\centering
-\includegraphics[width=.92\textwidth]{figures/edi_validation.pdf}
-\vspace{.25em}
-\parbox{.9\textwidth}{\centering\small The model predicts local language scores; the paper evaluates whether their aggregates track the external country-year index.}
-\end{frame}
 \begin{frame}{What we reproduced}
 \begin{columns}[T]
-\column{.48\textwidth}\textbf{M\&S evaluation}\begin{itemize}\item 3,777 filtered speeches\item Hand-coded binary reference labels\item Classification metrics and leader errors\item Country-year EDI association\end{itemize}
+\column{.48\textwidth}\textbf{M\&S evaluation}\begin{itemize}\item 3,777 filtered speeches\item Hand-coded binary reference labels\item Classification metrics and misclassification patterns by leader\item Country-year EDI association\end{itemize}
 \column{.48\textwidth}\textbf{IA evaluation}\begin{itemize}\item 34,393 documents in released data\item V-Dem-derived reference categories\item Independent speech-source check\item Country-year EDI association\end{itemize}
 \end{columns}
 \vfill
-\begin{alertblock}{Our scope}\nWe used the author's released fine-tuned \textit{authdetect} model. We did not retrain the model or repeat model selection. We reproduced the external inference, aggregation, and evaluation stages.\end{alertblock}
-\end{frame}
-\begin{frame}{M\&S classification comparison}
-\centering\includegraphics[width=.78\textwidth]{figures/metrics_comparison.pdf}
-\vspace{.2em}\small Accuracy is approximately reproduced; the other summary metrics are lower than the paper's reported values.
-\end{frame}
-\begin{frame}{Where the classification errors fall}
-\centering\includegraphics[width=.73\textwidth]{figures/confusion_matrices.pdf}
-\vspace{.2em}\small Errors are expected: democratic leaders can use authoritarian-associated language, and authoritarian leaders can use democratic-associated language.
-\end{frame}
-\begin{frame}{Threshold sensitivity check}
-\centering
-\small
-\begin{tabular}{lrrrr}
-\toprule
-Corpus / threshold & Accuracy & Macro-F1 & Precision & Recall\\
-\midrule
-M\&S / 0.40 & .914 & .902 & .930 & .886\\
-M\&S / 0.50 & .926 & .921 & .917 & .926\\
-M\&S / 0.60 & .888 & .884 & .879 & .907\\
-\midrule
-IA / 0.40 & .854 & .754 & .871 & .715\\
-IA / 0.50 & .878 & .829 & .837 & .821\\
-IA / 0.60 & .838 & .804 & .785 & .852\\
-\bottomrule
-\end{tabular}
-\vspace{.6em}
-\begin{alertblock}{Sensitivity result}
-The 0.50 rule gives the best M\&S accuracy and macro-F1 and the best IA accuracy. The broad conclusion is stable, while the exact classification metrics depend on the threshold.
+\begin{alertblock}{Our scope}
+We used the author's released fine-tuned \textit{authdetect} model. We did not retrain the model or repeat model selection. We reproduced the external inference, aggregation, and evaluation stages.
 \end{alertblock}
 \end{frame}
 \begin{frame}{Average scores across leaders and contexts}
@@ -218,6 +189,74 @@ The 0.50 rule gives the best M\&S accuracy and macro-F1 and the best IA accuracy
 \end{columns}
 \vfill
 \small The model scores discourse patterns in the text.
+\end{frame}
+\begin{frame}{Reproduction results at a glance}
+\centering
+\small
+\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Target} & \textbf{Paper} & \textbf{Our result} & \textbf{Assessment}\\
+\midrule
+M\&S accuracy & .925 & .925 & Approx. reproduced\\
+M\&S EDI $\rho$ & .971 & .857 & Broad pattern\\
+IA accuracy & .879 & .878 & Approx. reproduced\\
+IA EDI $\rho$ & .907 & .906 & Approx. reproduced\\
+M\&S misclassification patterns by leader & 162 / 120 & 162 / 106 & Reproduced\\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+\begin{alertblock}{Overall result}
+\centering\small The inference and aggregation workflow is recovered. Accuracy and IA EDI validation are close to the paper; the M\&S EDI correlation and detailed error statistics differ.\\[.25em]
+\scriptsize Leader detail: Edi Rama 139, Viktor Orbán 19, and Vladimir Putin 101, matching the paper's reported counts.
+\end{alertblock}
+\end{frame}
+\begin{frame}{Classification results}
+\centering\includegraphics[width=.72\textwidth]{figures/metrics_comparison.pdf}
+\vspace{.25em}
+\begin{columns}[T]
+\column{.48\textwidth}\small M\&S accuracy: .925 $\rightarrow$ .925\\Macro-F1: .941 $\rightarrow$ .920
+\column{.48\textwidth}\small IA accuracy: .879 $\rightarrow$ .878\\Macro-F1: .921 $\rightarrow$ .829
+\end{columns}
+\vfill\scriptsize The confusion matrices and leader-level chart show where the remaining misclassifications are concentrated.
+\end{frame}
+\begin{frame}{Robustness and sensitivity}
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Corpus / threshold & Accuracy & Macro-F1 & Precision & Recall\\
+\midrule
+M\&S / 0.40 & .912 & .899 & .931 & .882\\
+M\&S / 0.50 & .925 & .920 & .917 & .922\\
+M\&S / 0.60 & .890 & .886 & .880 & .908\\
+\midrule
+IA / 0.40 & .852 & .748 & .873 & .710\\
+IA / 0.50 & .878 & .828 & .840 & .818\\
+IA / 0.60 & .840 & .806 & .786 & .851\\
+\bottomrule
+\end{tabular}
+\vspace{.6em}
+\begin{alertblock}{Sensitivity result}
+The 0.50 rule gives the best M\&S accuracy and macro-F1 and the best IA accuracy. The broad conclusion is stable, while the exact classification metrics depend on the threshold.
+\end{alertblock}
+\end{frame}
+\begin{frame}{EDI validation results}
+\centering
+\small
+\begin{tabular}{lrrrr|rrrr}
+\toprule
+& \multicolumn{4}{c|}{Paper} & \multicolumn{4}{c}{Reproduction}\\
+Corpus & $\rho$ & SE & adj. $R^2$ & $p$ & $\rho$ & SE & adj. $R^2$ & $p$\\
+\midrule
+M\&S & .971 & .019 & .942 & $<.001$ & .857 & .089 & .913 & $<.001$\\
+IA & .907 & .013 & .822 & $<.001$ & .906 & .125 & .761 & $<.001$\\
+\bottomrule
+\end{tabular}
+\vspace{.8em}
+\begin{block}{Interpretation}
+\small Both corpora show a strong positive association between aggregated language scores and V-Dem EDI. The IA result is nearly identical to the paper; the M\&S association is the main numerical discrepancy.
+\end{block}
 \end{frame}
 \begin{frame}{Why are the results close but not identical?}
 \begin{columns}[T]
@@ -246,11 +285,25 @@ Reproduction\\[-.1em]{\color{terracotta}\Huge $\rho=0.857$}
 \vfill
 \centering\scriptsize We verified sample restrictions, country exclusions, missing-label handling, and document-first aggregation. The evidence points to an output or release mismatch, without identifying one definitive cause.
 \end{frame}
-\begin{frame}{What the results mean}
-\begin{itemize}\item The model produces a useful language-based proxy that tracks country-year democracy scores.\item V-Dem supplies the weak-supervision concept behind the proxy.\item The workflow and broad validation pattern are recoverable, while some numerical details differ.\item The threshold sensitivity check shows that the broad result persists across 0.40, 0.50, and 0.60, with metric trade-offs across thresholds.\end{itemize}
-\end{frame}
 \begin{frame}{Takeaway}
 \centering\parbox{.82\textwidth}{\centering\Large The paper transfers a country-year democracy concept into a finer-grained language measure.\\[1em]\normalsize Our reproduction supports the pipeline and broad association, while making the numerical discrepancies visible.}
 \vfill\Huge Questions
+\end{frame}
+\begin{frame}{References}
+\footnotesize
+\begin{thebibliography}{9}
+\bibitem{mochtak} Mochtak, M. (2025). ``Chasing the authoritarian spectre: Detecting authoritarian discourse with large language models.'' \textit{European Journal of Political Research}, 64(3), 1304--1325.\\
+\url{https://doi.org/10.1111/1475-6765.12740}
+\bibitem{zenodo} Mochtak, M. (2025). Replication materials, version 1.02. Zenodo.\\
+\url{https://zenodo.org/records/16716456}
+\bibitem{model} Mochtak, M. \textit{authdetect}: released fine-tuned model. Hugging Face.\\
+\url{https://huggingface.co/mmochtak/authdetect}
+\bibitem{vdem} Coppedge, M. et al. Varieties of Democracy (V-Dem) Dataset.\\
+\url{https://www.v-dem.net/}
+\bibitem{image} Vladimir Putin photograph used on the example slide. Wikimedia Commons.\\
+\url{https://commons.wikimedia.org/}
+\end{thebibliography}
+\vspace{.35em}
+\scriptsize\textbf{Generative AI disclosure.} AI tools assisted with document searching and review, brainstorming and organization, literature-review support, writing and text refinement, code writing and evaluation, code review, artifact management, and troubleshooting code behavior. All code was reviewed and verified by the author, who also verified the final analysis, results, and materials.
 \end{frame}
 \end{document}

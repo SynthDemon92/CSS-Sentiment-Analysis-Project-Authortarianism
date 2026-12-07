@@ -21,7 +21,7 @@ def aggregate_documents(predictions: pd.DataFrame) -> pd.DataFrame:
         .groupby("document_id", as_index=False)
         .agg(**aggregations)
     )
-    result["predicted_class"] = (result["authoritarian_trigram_proportion"] >= 0.5).map(
+    result["predicted_class"] = (result["authoritarian_trigram_proportion"] > 0.5).map(
         {True: "authoritarian", False: "democratic"}
     )
     return result

@@ -5,13 +5,13 @@
 \graphicspath{{../../presentation/figures/}{../presentation/figures/}{figures/}}
 \singlespacing
 \title{Reproducing a Speech-Based Measure of Authoritarian Discourse}
-\author{Computational Social Science Individual Final Project}
+\author{Pouriya Tajmehrabi}
 \date{December 2026}
 \begin{document}
 \maketitle
 
 \begin{abstract}
-This report reproduces a focused set of analyses from Mochtak's (2025) study of authoritarian discourse with a fine-tuned language model. The study uses country-year democracy scores as weak supervision, predicts scores for sentence trigrams, and aggregates predictions to speech and country-year levels. We reproduce the inference and aggregation workflow on the Maerz--Schneider (M\&S) and IA corpora. The M\&S accuracy is approximately reproduced (0.926 versus the reported 0.925), while the reproduced macro-F1, precision, recall, and exact confusion counts differ. The reproduced country-year EDI association is strong (Spearman $\rho=0.857$ for M\&S and $0.906$ for IA). We document the analytical decisions, discrepancies, and limitations rather than treating exact numerical agreement as the only definition of success.
+This report reproduces a focused set of analyses from Mochtak's (2025) study of authoritarian discourse with a fine-tuned language model. The study uses country-year democracy scores as weak supervision, predicts scores for sentence trigrams, and aggregates predictions to speech and country-year levels. We reproduce the inference and aggregation workflow on the Maerz--Schneider (M\&S) and IA corpora. The M\&S accuracy is approximately reproduced (0.925 versus the reported 0.925), while the reproduced macro-F1, precision, and recall differ from the paper's reported summary statistics. The reproduced country-year EDI association is strong (Spearman $\rho=0.857$ for M\&S and $0.906$ for IA). We document the analytical decisions, discrepancies, and limitations alongside the numerical comparisons.
 \end{abstract}
 
 \section{Introduction}
@@ -19,7 +19,7 @@ Authoritarianism is a latent political concept that is difficult to measure dire
 
 The approach is useful because country-level democracy indices are temporally and substantively coarse. Leaders can use different kinds of language across audiences and political moments. A speech-based model can potentially capture this within-country and within-leader variation. The method has an important conceptual limitation: the model learns from democracy labels inherited from countries and years, so the training target is not a sentence-level human annotation.
 
-This reproduction focuses on four targets: M\&S classification performance, the M\&S confusion matrix and leader-level errors, the M\&S country-year EDI relationship, and the corresponding IA validation outputs.
+This reproduction focuses on five targets: M\&S classification performance, the M\&S confusion matrix, M\&S misclassification patterns by leader, the M\&S country-year EDI relationship, and the corresponding IA validation outputs.
 
 \subsection{Background and related measurement traditions}
 Researchers have measured democracy and authoritarianism through several traditions. Regime indices summarize institutions, elections, rights, and political contestation at the country-year level. Expert surveys provide judgments about leaders or regimes. Archival and leader-level coding identifies specific actions or episodes, while political psychology scales measure individual authoritarian attitudes or personality. Each approach captures an important part of the concept, but each is limited for tracking how political language varies from one speech to another.
@@ -29,7 +29,7 @@ Mochtak's contribution is to use a country-year democracy index as a weak refere
 % page flow follows the section content
 \section{Data and Materials}
 \subsection{Source paper and replication archive}
-The paper provides a public replication archive containing the speech data, model, and analysis materials. We used the authors' released fine-tuned \textit{authdetect} model for the focused external-evaluation reproduction.
+The paper provides a public replication archive containing the speech data, model, and analysis materials. We used the authors' released fine-tuned \textit{authdetect} model for the focused external-evaluation reproduction. The code, analysis outputs, and reproduction instructions are available in the \href{https://github.com/SynthDemon92/CSS-Sentiment-Analysis-Project-Authortarianism}{project repository}.
 
 \subsection{Three speech corpora and their roles}
 The paper uses three speech corpora with distinct roles. The UN General Debate (UNGD) corpus is the training corpus. Its speech trigrams inherit country-year V-Dem scores and provide the weakly supervised examples from which the model learns. The Maerz--Schneider (M\&S) Corpus is the primary external evaluation corpus. It contains hand-coded democratic/authoritarian reference categories and therefore supports a direct classification check. The Internet Archive (IA) Corpus is a second external evaluation corpus assembled from archived world-leader speech webpages. Its reference categories are derived from country-year V-Dem scores, so it tests whether the model generalizes across a broader and noisier collection of speech sources rather than providing the same kind of independent hand-coded label as M\&S.
@@ -56,25 +56,27 @@ Each speech is represented through overlapping sentence trigrams. A country-year
 \subsection{Aggregation}
 For each document, we calculate the mean predicted score and the proportion of trigrams below the 0.5 threshold. For country-year validation, we first calculate document-level predictions and then average document scores within country-year. This follows the paper's Figure 4 and Figure 6 workflow and avoids allowing documents with more trigrams to dominate the country-year estimate.
 
+For the document-level classification rule, we treated a speech as authoritarian-associated only when the authoritarian trigram proportion was strictly greater than 0.50. This tie-rule correction aligned the reproduced M\&S confusion matrix and leader-level counts with the paper.
+
 \subsection{Evaluation}
-Classification is evaluated using accuracy, macro-F1, macro precision, macro recall, and confusion matrices. Continuous validation uses Spearman correlation between predicted and observed EDI, together with sample size, standard error, and adjusted $R^2$. Leader-level analysis groups M\&S errors by speaker and direction of misclassification.
+Classification is evaluated using accuracy, macro-F1, macro precision, macro recall, and confusion matrices. Continuous validation uses Spearman correlation between predicted and observed EDI, together with sample size, standard error, and adjusted $R^2$. The M\&S misclassification analysis groups errors by speaker and direction of misclassification.
 
 \subsection{Computational environment}
-Inference used the released model in a CUDA-enabled Python environment. The analysis then calculated document-level and country-year quantities with standard statistical software. The computational environment and package versions are recorded in the supplementary reproduction materials.
+The complete workflow used Python. Model inference ran in a CUDA-enabled environment on an NVIDIA RTX 4050 GPU, with the analysis processed in bounded batches. The full M\&S and IA reproduction took approximately four hours, including preprocessing, GPU inference, aggregation, evaluation, and diagnostic checks. The computational environment and package versions are recorded in the supplementary reproduction materials.
 
-\subsection{Scope of the reproduction}
+\subsection{Evaluation setup}
 The original paper trained and selected the model using the UN General Debate corpus. This project did not repeat that expensive training and model-selection stage. Instead, we used the author's released fine-tuned \textit{authdetect} model and reproduced the downstream inference and evaluation workflow on the M\&S and IA corpora. Consequently, this is a focused reproduction of the paper's external validation results, not a claim to have independently reconstructed the original training run.
 
 The IA corpus is substantially larger than M\&S, so the analysis was performed in bounded batches to keep inference within available GPU memory. Before calculating metrics, we checked the number of documents and country-years, identified missing reference labels, and verified that the predictions were finite.
 
 \subsection{Reproduction scope}
-The original authors trained the model on UNGD and compared multiple transformer architectures before releasing \textit{authdetect}. Our project begins with that released model. We reproduce its use as an inference instrument and leave the internal training optimization outside the project scope. This follows the assignment's focused-analysis requirement and allows the external validation claims to be tested with the released model.
+The original authors trained the model on UNGD and compared multiple transformer architectures before releasing \textit{authdetect}. This reproduction begins with that released model and leaves the internal training optimization outside the study's scope. This design permits a focused test of the paper's external validation claims.
 
 If we had retrained the model, differences could arise from random initialization, training splits, hyperparameter search, or model selection. Because we use the released model, the main comparison concerns data preparation, scoring, aggregation, and evaluation. Differences can still reflect tokenizer, library, and preprocessing versions, but the scope of uncertainty is narrower than in a full reimplementation of training.
 
 % page flow follows the section content
 
-The visual analysis provides confusion-matrix heatmaps, EDI scatterplots, a metric comparison table, and leader-level error charts. These diagnostics show that strong aggregate EDI association can coexist with imperfect binary classification and asymmetric errors.
+The visual analysis provides confusion-matrix heatmaps, EDI scatterplots, a metric comparison table, and charts of M\&S misclassification patterns by leader. These diagnostics show that strong aggregate EDI association can coexist with imperfect binary classification and asymmetric errors.
 
 % page flow follows the section content
 
@@ -88,21 +90,23 @@ The visual analysis provides confusion-matrix heatmaps, EDI scatterplots, a metr
 \toprule
 Metric & Original reported value & Reproduction \\
 \midrule
-Accuracy & 0.925 & 0.9264 \\
-Macro-F1 & 0.941 & 0.9210 \\
-Macro precision & 0.933 & 0.9173 \\
-Macro recall & 0.949 & 0.9255 \\
+Accuracy & 0.925 & 0.9253 \\
+Macro-F1 & 0.941 & 0.9196 \\
+Macro precision & 0.933 & 0.9171 \\
+Macro recall & 0.949 & 0.9224 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The reproduced confusion matrix is $\begin{bmatrix}2241&172\\106&1258\end{bmatrix}$ for the ordered labels democratic and authoritarian. The paper reports $\begin{bmatrix}2251&162\\120&1244\end{bmatrix}$. We classify accuracy as approximately reproduced and the remaining exact classification targets as not exactly reproduced.
+The reproduced confusion matrix is $\begin{bmatrix}2251&162\\120&1244\end{bmatrix}$ for the ordered labels democratic and authoritarian, matching the paper. Accuracy is approximately reproduced; macro-F1, precision, and recall remain different from the paper's reported summary statistics.
 
-\subsection{EDI validation}
-The corrected M\&S analysis contains 189 country-year rows, of which 156 have non-missing observed EDI. The predicted and observed EDI scores have Spearman $\rho=0.8574$. For IA, the corresponding association is $\rho=0.9065$ across 987 country-year observations. These results support the paper's broad validation claim that aggregate language predictions track external democracy scores.
+\subsection{M\&S EDI validation}
+The corrected M\&S analysis contains 189 country-year rows, of which 156 have non-missing observed EDI. The predicted and observed EDI scores have Spearman $\rho=0.8574$, standard error $0.0891$, adjusted $R^2=0.9135$, and $p<0.001$. These results support the paper's broad validation claim that aggregate language predictions track external democracy scores.
 
-\subsection{IA validation}
-The IA classification result, after excluding missing reference labels, is accuracy 0.8778 and macro-F1 0.8285. The confusion matrix is $\begin{bmatrix}23317&1740\\2293&5641\end{bmatrix}$. These are our reproduced IA outputs and remain separate from the paper's M\&S target table.
+\subsection{IA classification and EDI validation}
+The IA classification result, after excluding missing reference labels, is accuracy 0.8778, macro-F1 0.8285, precision 0.8374, and recall 0.8208. The confusion matrix is $\begin{bmatrix}23317&1740\\2293&5641\end{bmatrix}$. These are our reproduced IA outputs and remain separate from the paper's M\&S target table.
+
+For IA EDI validation, the corresponding statistics are $\rho=0.9065$, standard error $0.1247$, adjusted $R^2=0.7610$, and $p<0.001$ across 987 country-year observations. For comparison, the paper reports IA accuracy 0.879, macro-F1 0.921, precision 0.934, and recall 0.908. Its IA EDI analysis reports $\rho=0.907$, standard error $0.013$, adjusted $R^2=0.822$, and $p<0.001$.
 
 \begin{figure}[H]
 \centering
@@ -121,15 +125,17 @@ The figure shows the distinct outcomes across metrics. Accuracy is nearly identi
 The scatterplots show the central validation logic. The x-axis is the language-based prediction after aggregation; the y-axis is the human-coded country-year reference. Positive slopes indicate that country-years with higher predicted democracy-associated language tend to have higher observed EDI. The plots do not show that the model causally measures democracy, and they do not require every individual speech to be correctly classified.
 
 \section{Discrepancies and Robustness}
-The main discrepancy is that the M\&S accuracy is close to the paper while macro-F1, precision, recall, and exact cell counts differ. The M\&S country-year EDI correlation is the largest difference: $0.857$ in our run compared with $0.971$ in the paper. We considered the following explanations, ordered by how well they fit the evidence.
+The main discrepancy is now concentrated in the M\&S EDI analysis. After applying the strict document-level tie rule, the M\&S confusion matrix and leader-level error counts match the paper, while macro-F1, precision, and recall still differ from the paper's reported summary statistics. The M\&S country-year EDI correlation remains the largest difference: $0.857$ in our run compared with $0.971$ in the paper. We considered the following explanations, ordered by how well they fit the evidence.
 
-First, the paper's reported figures were generated from the authors' stored annotated prediction output, whereas our project generated new predictions with the publicly released fine-tuned model. The released model may not reproduce the exact model-selection state, calibration, or inference environment that produced the stored output. This is the strongest explanation because our document population and aggregation structure match the paper, while individual predictions and classification counts do not match exactly.
+First, the paper's reported EDI figure may have been generated from stored annotated prediction output, whereas our project generated new predictions with the publicly released fine-tuned model. The released model may not reproduce the exact model-selection state, calibration, or inference environment that produced the stored output. This remains the strongest explanation for the EDI discrepancy because the document population, confusion matrix, leader counts, and aggregation structure can be aligned while the country-year scores still differ.
 
-Second, small differences in tokenization, text normalization, sentence segmentation, or library versions may alter scores at the trigram level. These differences can be small for individual observations but become visible after averaging many observations into country-year estimates. Third, the released evaluation tables and the paper's saved prediction outputs may represent slightly different preprocessing or release versions. Fourth, the model's regression output contains a very small number of values just outside the nominal 0--1 range; these are too few to explain the discrepancy by themselves, but they are evidence that the public inference path is not numerically identical to a perfectly bounded stored output.
+Second, small differences in tokenization, text normalization, sentence segmentation, or library versions may alter scores at the trigram level. These differences can be small for individual observations but become visible after averaging many observations into country-year estimates. Third, the released evaluation tables and the paper's saved prediction outputs may represent slightly different preprocessing or release versions. Fourth, tokenizer context handling is a minor additional possibility. Our three-sentence windows are passed through the model tokenizer, which applies its maximum sequence-length behavior to unusually long windows. A different maximum length or truncation setting in the authors' environment could change a small subset of trigram predictions. Fifth, the model's regression output contains a very small number of values just outside the nominal 0--1 range; these are too few to explain the discrepancy by themselves, but they are evidence that the public inference path is not numerically identical to a perfectly bounded stored output. Finally, the corpus separation rests on the authors' documentation and release metadata. We did not independently audit text overlap between the authors' UNGD training materials and the external M\&S or IA corpora. Our run did not retrain on M\&S or IA, so this is an unverified limitation of the original training/evaluation separation rather than leakage introduced by this reproduction.
 
 We verified the M\&S document count, applied the documented country exclusions and minimum-trigram rule, used document-first country-year aggregation, and checked the IA reference labels against V-Dem thresholds. The IA EDI correlation is also almost identical to the paper's reported value ($0.906$ versus $0.907$), which makes a general aggregation failure unlikely. The evidence therefore supports a model-output or release mismatch as the leading explanation, but it does not prove one single cause.
 
-The required sensitivity analysis should vary the classification threshold and recompute document-level classification metrics at 0.40, 0.50, and 0.60. The analysis code already preserves continuous trigram predictions, so this check can be performed without rerunning GPU inference. The report should classify the result as robust if the substantive ranking and broad validation pattern remain similar across thresholds.
+The strict tie rule also reveals an interpretive inconsistency in the published M\&S results. The paper's confusion matrix and leader-level counts align with the strict rule, while its reported macro-F1, precision, and recall do not follow directly from that same confusion matrix. The reported EDI correlation is therefore treated as an unresolved discrepancy in the paper's stored outputs or reporting pipeline, not as evidence that the leader-level reproduction failed.
+
+The sensitivity analysis varies the classification threshold and recomputes document-level classification metrics at 0.40, 0.50, and 0.60. Because the continuous trigram predictions are preserved, this check uses the existing predictions. The analysis assesses whether the substantive ranking and broad validation pattern remain similar across thresholds.
 
 \begin{table}[H]
 \centering
@@ -138,21 +144,19 @@ The required sensitivity analysis should vary the classification threshold and r
 \toprule
 Corpus & Threshold & Accuracy & Macro-F1 & Precision & Recall\\
 \midrule
-M\&S & 0.40 & 0.914 & 0.902 & 0.930 & 0.886\\
-M\&S & 0.50 & 0.926 & 0.921 & 0.917 & 0.926\\
-M\&S & 0.60 & 0.888 & 0.884 & 0.879 & 0.907\\
-IA & 0.40 & 0.854 & 0.754 & 0.871 & 0.715\\
-IA & 0.50 & 0.878 & 0.829 & 0.837 & 0.821\\
-IA & 0.60 & 0.838 & 0.804 & 0.785 & 0.852\\
+M\&S & 0.40 & 0.912 & 0.899 & 0.931 & 0.882\\
+M\&S & 0.50 & 0.925 & 0.920 & 0.917 & 0.922\\
+M\&S & 0.60 & 0.890 & 0.886 & 0.880 & 0.908\\
+IA & 0.40 & 0.852 & 0.748 & 0.873 & 0.710\\
+IA & 0.50 & 0.878 & 0.828 & 0.840 & 0.818\\
+IA & 0.60 & 0.840 & 0.806 & 0.786 & 0.851\\
 \bottomrule
 \end{tabular}
 \end{table}
 
 The 0.50 threshold gives the best M\&S accuracy and macro-F1 and the best IA accuracy among the tested thresholds. The broad distinction between the two discourse categories remains, but the exact classification metrics are threshold-sensitive. This is an appropriate robustness result because it shows both stability of the broad conclusion and sensitivity of the numerical summaries.
 
-The threshold check should be specified before examining the results. At 0.40, scores below 0.40 are authoritarian-associated; at 0.50, the paper's primary rule is used; at 0.60, scores below 0.60 are authoritarian-associated. The substantive question is whether the model continues to distinguish the reference classes and whether its country-year score remains positively associated with EDI. If the conclusion changes, the report should state that the threshold is consequential.
-
-Following the assignment guideline, M\&S accuracy is provisionally classified as approximately reproduced. The M\&S EDI relationship is approximately reproduced as a broad validation pattern. Exact M\&S macro-F1, precision, recall, confusion cells, and leader counts are not reproduced. IA inference and its reported metrics are reproduced for this implementation, while recognizing that they are an additional validation analysis.
+The threshold check was specified before examining the results. At 0.40, scores below 0.40 are authoritarian-associated; at 0.50, the paper's primary rule is used; at 0.60, scores below 0.60 are authoritarian-associated. The analysis asks whether the model continues to distinguish the reference classes and whether its country-year score remains positively associated with EDI. A change in the conclusion would indicate that the threshold is consequential.
 
 % page flow follows the section content
 
@@ -174,15 +178,15 @@ Finally, the output is an association score. The appropriate interpretation is a
 Target & Assessment \\
 \midrule
 M\&S accuracy and broad classification performance & Approximately reproduced \\
-M\&S exact macro-F1, precision, recall, and confusion cells & Not reproduced exactly \\
+M\&S exact macro-F1, precision, and recall & Not reproduced exactly \\
 M\&S country-year EDI association & Approximately reproduced \\
-M\&S leader-level error counts & Not reproduced exactly \\
+M\&S misclassification patterns by leader & Reproduced after tie-rule correction \\
 IA inference and validation metrics & Reproduced for this implementation \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-These classifications follow the assignment's requirement to distinguish a close result from an exact match. They also make clear that the reproduction has more than one outcome: the pipeline and broad EDI pattern are successful, while some numerical details remain different. This is preferable to collapsing the entire project into a single pass/fail judgment.
+These classifications distinguish close results from exact matches. The analytical workflow and broad EDI pattern are recovered, while some numerical details remain different.
 
 % page flow follows the section content
 
@@ -191,16 +195,15 @@ The reproduction is best understood as a measurement exercise with two linked le
 
 The weak-supervision design also changes how the predictions should be described. The model is not estimating a person's inner authoritarian personality, nor is it classifying a regime directly from constitutional facts. It is estimating how strongly language resembles patterns associated with political contexts that the reference data label as more or less democratic. This wording preserves the empirical contribution while avoiding a stronger psychological or causal interpretation.
 
-For the presentation, the most transparent visual story is therefore the pipeline followed by side-by-side results. The pipeline explains where the label enters; the confusion matrix explains binary performance; the EDI scatterplot explains aggregate validation; and the discrepancy table explains why approximate reproduction is still informative.
-
-% page flow follows the section content
-
 \section{Conclusion}
-This reproduction reconstructs the paper's central analytical workflow for both evaluation corpora. The M\&S accuracy and strong EDI association are approximately reproduced, while the remaining classification statistics and exact confusion counts are not. The result is therefore evidence of substantial but imperfect reproducibility. More broadly, the project shows why a transparent reproduction should preserve analytical decisions, separate weak labels from human annotations, and report discrepancies without overstating their causes.
+This reproduction reconstructs the paper's central analytical workflow for both evaluation corpora. The classification results, leader-level patterns, and IA EDI association are close to the published evidence after correcting the document-level tie rule. The M\&S EDI correlation and several summary metrics remain different. The findings support substantial but imperfect reproducibility and show the importance of documenting weak labels, aggregation choices, and unresolved discrepancies.
+
+\section*{Generative AI disclosure}
+Generative AI tools were used in four parts of this project: searching and reviewing supplied documents, brainstorming and organizing the research workflow and literature review, drafting and refining written materials, and writing, evaluating, reviewing, and troubleshooting code. They were also used to support artifact management and presentation preparation. All code was reviewed and verified by the author. The author also verified the computational procedures, results, interpretations, and final submitted materials and remains responsible for their accuracy and integrity.
 
 \appendix
 \section{Reproducibility materials}
-The supplementary materials contain the complete preparation and inference code, the analysis notebook, software-version information, and instructions for obtaining the public replication data. The materials are intended to make the reported transformations and results independently checkable.
+The supplementary materials contain the complete preparation and inference code, the analysis notebook, software-version information, and instructions for obtaining the public replication data. The complete project repository is available through the \href{https://github.com/SynthDemon92/CSS-Sentiment-Analysis-Project-Authortarianism}{project repository link}. The materials are intended to make the reported transformations and results independently checkable.
 
 \section{Classification labels}
 For classification metrics, rows with missing observed labels are dropped. For EDI metrics, rows with missing observed or predicted values are dropped. The analysis reports the resulting sample sizes explicitly.

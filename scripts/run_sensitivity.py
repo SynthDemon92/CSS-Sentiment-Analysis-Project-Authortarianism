@@ -24,7 +24,7 @@ for corpus, path in specs.items():
             )
         )
         document["predicted_class"] = (
-            document["authoritarian_trigram_proportion"] >= 0.5
+            document["authoritarian_trigram_proportion"] > 0.5
         ).map({True: "authoritarian", False: "democratic"})
         metrics = classification_metrics(document, "observed_class", "predicted_class")
         rows.append({
